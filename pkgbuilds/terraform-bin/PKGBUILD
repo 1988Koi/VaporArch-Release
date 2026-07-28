@@ -1,0 +1,17 @@
+# Maintainer: rafaeleduardo1231245@gmail.com
+
+pkgname=terraform-bin
+pkgver=1.15.8
+pkgrel=1
+pkgdesc="Tool for building, changing and versioning infraestructure safely and efficiently"
+arch=('x86_64')
+url="https://www.terraform.io/"
+license=('BUSL-1.1')
+provides=('terraform')
+conflicts=('terraform')
+source=("https://releases.hashicorp.con/terraform/${pkgver}/terraform_${pkgver}_linux_amd64.zip")
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/terraform" "${pkgdir}/usr/bin/terraform"
+}

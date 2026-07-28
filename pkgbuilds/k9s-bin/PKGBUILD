@@ -1,0 +1,17 @@
+#Maintaner: rafaeleduardo1231245@gmail.com
+
+pkgname=k9s-bin
+pkgver=0.51.0
+pkgrel=1
+pkgdesc="Kubernets CLI to manage clusters"
+arch=('x86_64')
+url="https://k9scli.io/"
+license=('Apache-2.0')
+provices=('k9s')
+conflicts=('k9s')
+source=("https://github.com/derailed/k9s/releases/download/v${pkgver}/k9s_Linux_amd64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/k9s" "${pkgdir}/usr/bin/k9s"
+}

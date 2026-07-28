@@ -1,0 +1,55 @@
+name: Build Custom Repo
+
+on:
+  push:
+    paths:
+      - 'pkgbuilds/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install build tools
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm base-devel git sudo
+
+      - name: Create build user
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+      - uses: actions/checkout@v4
+
+      - name: Fix ownership for build user
+        run: chown -R builder:builder $GITHUB_WORKSPACE
+
+      - name: Build terraform-bin
+        run: |
+          su builder -c "cd $GITHUB_WORKSPACE/pkgbuilds/terraform-bin && makepkg -s --noconfirm"
+
+      - name: Build k9s-bin
+        run: |
+          su builder -c "cd $GITHUB_WORKSPACE/pkgbuilds/k9s-bin && makepkg -s --noconfirm"
+
+      - name: Collect packages into repo folder
+        run: |
+          find pkgbuilds -name "*.pkg.tar.zst" -not -name "*debug*" -exec cp {} . \;
+	  ls -la *.pkg.tar.zst
+
+      - name: Generate repo database
+        run: |
+          pacman -S --noconfirm pacman-contrib
+          repo-add vaporarch.db.tar.gz *.pkg.tar.zst
+
+      - name: Commit updated repo
+        run: |
+          git config --global --add safe.directory $GITHUB_WORKSPACE
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add *.pkg.tar.zst  vaporarch.db* vaporarch.files*
+          git commit -m "Auto-build packages [skip ci]" || echo "Nothing to commit"
+          git push
